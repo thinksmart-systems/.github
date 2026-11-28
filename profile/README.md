@@ -1,4 +1,10 @@
-# ThinkSmart Systems
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/thinksmart-systems/.github/main/brand/wordmark-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/thinksmart-systems/.github/main/brand/wordmark-light.svg">
+    <img alt="ThinkSmart Systems" src="https://raw.githubusercontent.com/thinksmart-systems/.github/main/brand/wordmark-light.svg" height="44">
+  </picture>
+</p>
 
 **Calm, local-first instruments for first-principles thinking, learning, and research.**
 
