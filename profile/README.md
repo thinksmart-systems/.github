@@ -6,10 +6,18 @@ We build focused software instruments that turn mental models and primary-source
 
 ---
 
-### Public Projects
+### Substrate
+
+- **[Alan](https://github.com/thinksmart-systems/alan)** · [alanworks.app](https://alanworks.app)  
+  *Everything is a file. Even an agent.* A programmable personal computing environment and agent runtime built on `alan9`, where agents are ordinary processes whose tools, memory, and state live in namespaces.
+
+### Applications Built on Alan
 
 - **[M3](https://github.com/thinksmart-systems/m3)** · [m3.thinksmart.systems](https://m3.thinksmart.systems)  
-  *The research instrument for patient investors.* Local-first US equity lakehouse (`DuckDB` + `Parquet`), deterministic SEC EDGAR XBRL accounting in Rust (`rust_decimal`), four-lens adversarial research & Socratic Feynman defense powered by [Alan](https://alanworks.app), native macOS workbench, and 40-tool MCP server (`m3 mcp`).
+  *The research instrument for patient investors.* Local-first US equity lakehouse (`DuckDB` + `Parquet`), deterministic SEC EDGAR XBRL accounting in Rust (`rust_decimal`), four-lens adversarial research & Socratic Feynman defense powered by Alan, native macOS workbench, and 40-tool MCP server (`m3 mcp`).
+
+- **[Slowpage](https://github.com/thinksmart-systems/slowpage)** · [slowpage.app](https://slowpage.app)  
+  *Read slower. Understand more.* Native macOS EPUB and PDF reader with book-grade typesetting, line-anchored marginalia, and an in-process `@alan` reading companion.
 
 ---
 
