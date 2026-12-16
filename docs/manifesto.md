@@ -1,32 +1,33 @@
-# ThinkSmart Systems
+# Why we build these tools
 
-[中文总纲](thinksmart.zh-CN.md) · [Product principles](product-principles.md) · [Architecture](ecosystem-architecture.md) · [Progress](progress/)
+The hole in [Cadio’s motor plate](https://github.com/thinksmart-systems/cadio/blob/a7f0189cb41f3e520d6544cfa6694c1f02df6255/website/film/src/lib.rs) is 22.4 mm across. An agent editing the design could write `let bore = 22.4;`. Here’s what the example actually does.
 
-**Remember the questions people care about. Prepare work they can check. Turn useful methods into tools they own.**
+```rust
+let bore = pilot + 2.0 * clearance;
+```
 
-A reader leaves a question in the margin of an annual report. A designer specifies the clearance a motor needs. Months later a new report arrives or the motor changes. Both people have already done the hard part of deciding what matters. They should be able to pick up there.
+For a 22 mm pilot and 0.20 mm of radial clearance, both versions produce exactly the same part. Switch to a 30 mm pilot and one of them still gives you a 22.4 mm hole.
 
-We build calm, local-first instruments for this kind of work. With use, both your understanding and your ability to act on it should grow.
+I can hand the second design to someone who’s never seen the conversation. They can change the pilot diameter, run the [fit tests](https://github.com/thinksmart-systems/cadio/blob/a7f0189cb41f3e520d6544cfa6694c1f02df6255/website/film/tests/fit.rs), and get on with building the thing. They don’t need a model to size the hole again.
 
-## Knowledge, insight, and making things
+I’d like Cadio to be a programmable geometry system where agents can build the modeling tools themselves. For this particular job, a Rust function and a few tests will do.
 
-Slowpage helps you build knowledge over time. M3 turns evidence into insight by testing an explanation against alternatives. Cadio helps you shape the physical world by turning an idea into a design you can measure, test, and build.
+## A question in the margin
 
-Alan brings programmable intelligence to all three. It can help a reader interpret a passage, a researcher find a counterexample, or a designer write a test. You can start with any of these tasks. A failed fit or a surprising disclosure can send you back to the source with a better question.
+Suppose I’m reading an annual report in Slowpage. Membership fee revenue went up. I write in the margin, “Did the renewal rate go up?”
 
-## What each product teaches the others
+A year later, I want that note to take me back to the paragraph I was reading. Often the useful bit is in the sentence just before the one I highlighted. It’s hard to build up much knowledge of a business over the years if all I keep is a collection of quotes.
 
-- **Slowpage** keeps a question next to the passage that prompted it. Every claim needs a way back to its source.
-- **M3** preserves what you believed, why you believed it, and the strongest objection. A later correction should leave the original reasoning legible.
-- **Cadio** makes an engineering method executable. A useful design change can become a tool another person can run and test.
-- **Alan** carries a task across sessions. Its direction is to notice relevant changes within a delegation and bring back the decision that still needs a person.
+Now suppose I wrote in M3 that the increase was evidence of customer loyalty. Alan points out that the company opened new stores. Could new members account for all of the increase? I want to keep my original reasoning next to that objection, especially if I turn out to be wrong.
 
-## Two questions for every instrument
+In Slowpage I can find out what the company said. In M3 I can find out how I managed to read more into it than it said.
 
-**When should the work happen?** If you have already specified a check, software should prepare it when the evidence changes, within the access and budget you granted. A quiet result has to be earned.
+## Where Alan fits
 
-**What should survive the task?** Sometimes a measurement is enough. Sometimes the valuable result is the method that produced it. You should be able to keep that method, inspect it, and choose when to use it again.
+We’re building Alan as a programmable personal computing environment. Each app keeps its own data locally and controls what Alan can see. For the motor plate, the best outcome is a piece of code that runs without Alan. In M3, I’d like to ask Alan once to check the next filing for a comparable renewal rate.
 
-Our test is the next change. Can you skip a search, a transcription, or a calculation and still tell what changed, where the evidence came from, and what remains yours to decide?
+That’s a small example of what we mean by [proactive](https://github.com/thinksmart-systems/alan/blob/main/docs/adr/0070-proactive-personal-computing.md). By the time I open M3, the new disclosure should be next to my original judgment. If the company still only reports total fees, I still don’t know the renewal rate. M3 can check the arithmetic. I have to decide what to make of it.
 
-These are product commitments. Each project's code, specifications, and verification records establish what works today. See the [December 2026 evidence review](progress/2026-12.md) for the starting point.
+We haven’t built that handoff. I’d try it with two filings and one note on my machine, with access limited to those three items. I’m still unsure how much integration Slowpage and M3 need. Would a link back to the passage do?
+
+[Product principles](product-principles.md) · [Architecture](ecosystem-architecture.md) · [Progress](progress/)
