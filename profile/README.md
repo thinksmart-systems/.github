@@ -32,4 +32,4 @@ A programmable personal computing environment. Each app exposes selected work to
 
 You can trace a claim to its source. Domain code checks the numbers and geometry. Agents can challenge an assumption or propose a tool. The final judgment stays yours.
 
-[中文总纲](https://github.com/thinksmart-systems/.github/blob/main/docs/thinksmart.zh-CN.md) · [Manifesto](https://github.com/thinksmart-systems/.github/blob/main/docs/manifesto.md) · [Product principles](https://github.com/thinksmart-systems/.github/blob/main/docs/product-principles.md) · [Architecture](https://github.com/thinksmart-systems/.github/blob/main/docs/ecosystem-architecture.md) · [Progress](https://github.com/thinksmart-systems/.github/tree/main/docs/progress)
+[Manifesto](https://github.com/thinksmart-systems/.github/blob/main/docs/manifesto.md) · [Product principles](https://github.com/thinksmart-systems/.github/blob/main/docs/product-principles.md) · [Architecture](https://github.com/thinksmart-systems/.github/blob/main/docs/ecosystem-architecture.md) · [Progress](https://github.com/thinksmart-systems/.github/tree/main/docs/progress)
