@@ -8,6 +8,12 @@ A reader leaves a question in the margin of an annual report. A designer specifi
 
 We build calm, local-first instruments for this kind of work. With use, both your understanding and your ability to act on it should grow.
 
+## Knowledge, insight, and making things
+
+Slowpage helps you build knowledge over time. M3 turns evidence into insight by testing an explanation against alternatives. Cadio helps you shape the physical world by turning an idea into a design you can measure, test, and build.
+
+Alan brings programmable intelligence to all three. It can help a reader interpret a passage, a researcher find a counterexample, or a designer write a test. You can start with any of these tasks. A failed fit or a surprising disclosure can send you back to the source with a better question.
+
 ## What each product teaches the others
 
 - **Slowpage** keeps a question next to the passage that prompted it. Every claim needs a way back to its source.
