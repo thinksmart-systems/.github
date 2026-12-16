@@ -8,28 +8,15 @@
   </a>
 </p>
 
-**Calm, local-first tools for reading, research, and design.**
+We’re building [Alan](https://alanworks.app), a programmable environment for running agents on your own machine. We also use it in a book reader, an investment research app and a CAD system.
 
-We want software to remember the questions you care about, prepare work you can check, and turn useful methods into tools you own.
+- **[Slowpage](https://slowpage.app)** · [Repository](https://github.com/thinksmart-systems/slowpage)<br>
+  Ask a question in the margin of an EPUB or PDF. The [reader](https://github.com/thinksmart-systems/slowpage/blob/main/apps/macos/src/alan/runtime.rs) gives Alan a reference to the note and the current page. The reply goes back to that thread.
+- **[M3](https://m3.thinksmart.systems)** · [Repository](https://github.com/thinksmart-systems/m3)<br>
+  M3 calculates financial figures from filings in Rust. Alan can challenge your interpretation. You can [keep the disagreement](https://github.com/thinksmart-systems/m3/blob/main/crates/m3-core/src/alan_disagreement.rs) and check it against a later filing. M3 is for research and simulation only.
+- **[Cadio](https://usecad.io)** · [Repository](https://github.com/thinksmart-systems/cadio)<br>
+  Model a part visually or in Rust. An agent can read the [current document revision](https://github.com/thinksmart-systems/cadio/blob/main/crates/cadio-app/src/agent/ap_fs.rs) and submit a plan with [`if_revision`](https://github.com/thinksmart-systems/cadio/blob/main/crates/cadio-app/src/session/plan.rs). If you’ve edited the part in the meantime, Cadio can reject the stale plan.
 
-Slowpage helps you build knowledge. M3 helps you turn evidence into insight. Cadio helps you shape the physical world through designs you can test and build. Alan brings programmable intelligence to all three.
+In [Alan](https://github.com/thinksmart-systems/alan), agents run as ordinary processes. Each app starts its own Alan Host and exposes part of its state as files under `/mnt`. The [app SDK](https://github.com/thinksmart-systems/alan/tree/main/crates/app-sdk) handles both sides of that connection.
 
-### Instruments
-
-- **[Slowpage](https://slowpage.app)** · [Source](https://github.com/thinksmart-systems/slowpage)<br>
-  Return to a passage in an EPUB or PDF, keep notes beside the text, and ask Alan a question in the margin.
-- **[M3](https://m3.thinksmart.systems)** · [Source](https://github.com/thinksmart-systems/m3)<br>
-  Read company filings, record what would change your mind, and revisit your reasons as evidence changes. Research and simulation only.
-- **[Cadio](https://usecad.io)** · [Source](https://github.com/thinksmart-systems/cadio)<br>
-  Model a part visually or in Rust. An agent can edit the design, run geometry checks, and leave a change you can review in Git.
-
-### A shared foundation
-
-**[Alan](https://alanworks.app)** · [Source](https://github.com/thinksmart-systems/alan)<br>
-A programmable personal computing environment. Each app exposes selected work to an agent through files and keeps control of its own records. Our [proactive computing direction](https://github.com/thinksmart-systems/alan/blob/main/docs/adr/0070-proactive-personal-computing.md) explores when Alan should prepare a check without another prompt.
-
-### What we value
-
-You can trace a claim to its source. Domain code checks the numbers and geometry. Agents can challenge an assumption or propose a tool. The final judgment stays yours.
-
-[Manifesto](https://github.com/thinksmart-systems/.github/blob/main/docs/manifesto.md) · [Product principles](https://github.com/thinksmart-systems/.github/blob/main/docs/product-principles.md) · [Architecture](https://github.com/thinksmart-systems/.github/blob/main/docs/ecosystem-architecture.md) · [Progress](https://github.com/thinksmart-systems/.github/tree/main/docs/progress)
+[Why we build these tools](https://github.com/thinksmart-systems/.github/blob/main/docs/manifesto.md) · [Product principles](https://github.com/thinksmart-systems/.github/blob/main/docs/product-principles.md) · [Architecture](https://github.com/thinksmart-systems/.github/blob/main/docs/ecosystem-architecture.md) · [Progress](https://github.com/thinksmart-systems/.github/tree/main/docs/progress)
