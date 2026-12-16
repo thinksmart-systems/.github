@@ -12,6 +12,8 @@
 
 We want software to remember the questions you care about, prepare work you can check, and turn useful methods into tools you own.
 
+Slowpage helps you build knowledge. M3 helps you turn evidence into insight. Cadio helps you shape the physical world through designs you can test and build. Alan brings programmable intelligence to all three.
+
 ### Instruments
 
 - **[Slowpage](https://slowpage.app)** · [Source](https://github.com/thinksmart-systems/slowpage)<br>
