@@ -8,29 +8,26 @@
   </a>
 </p>
 
-**Calm, local-first instruments for first-principles thinking, learning, and research.**
+**Calm, local-first tools for reading, research, and design.**
 
-We build focused software instruments that turn mental models and primary-source verification into calm daily practice — keeping data on your own machine, keeping arithmetic deterministic, and keeping final judgment in human hands.
+We want software to remember the questions you care about, prepare work you can check, and turn useful methods into tools you own.
 
----
+### Instruments
 
-### Substrate
+- **[Slowpage](https://slowpage.app)** · [Source](https://github.com/thinksmart-systems/slowpage)<br>
+  Return to a passage in an EPUB or PDF, keep notes beside the text, and ask Alan a question in the margin.
+- **[M3](https://m3.thinksmart.systems)** · [Source](https://github.com/thinksmart-systems/m3)<br>
+  Read company filings, record what would change your mind, and revisit your reasons as evidence changes. Research and simulation only.
+- **[Cadio](https://usecad.io)** · [Source](https://github.com/thinksmart-systems/cadio)<br>
+  Model a part visually or in Rust. An agent can edit the design, run geometry checks, and leave a change you can review in Git.
 
-- **[Alan](https://github.com/thinksmart-systems/alan)** · [alanworks.app](https://alanworks.app)  
-  *Everything is a file. Even an agent.* A programmable personal computing environment and agent runtime built on `alan9`, where agents are ordinary processes whose tools, memory, and state live in namespaces.
+### A shared foundation
 
-### Applications Built on Alan
+**[Alan](https://alanworks.app)** · [Source](https://github.com/thinksmart-systems/alan)<br>
+A programmable personal computing environment. Each app exposes selected work to an agent through files and keeps control of its own records. Our [proactive computing direction](https://github.com/thinksmart-systems/alan/blob/main/docs/adr/0070-proactive-personal-computing.md) explores when Alan should prepare a check without another prompt.
 
-- **[M3](https://github.com/thinksmart-systems/m3)** · [m3.thinksmart.systems](https://m3.thinksmart.systems)  
-  *The research instrument for patient investors.* Local-first US equity lakehouse (`DuckDB` + `Parquet`), deterministic SEC EDGAR XBRL accounting in Rust (`rust_decimal`), four-lens adversarial research & Socratic Feynman defense powered by Alan, native macOS workbench, and 40-tool MCP server (`m3 mcp`).
+### What we value
 
-- **[Slowpage](https://github.com/thinksmart-systems/slowpage)** · [slowpage.app](https://slowpage.app)  
-  *Read slower. Understand more.* Native macOS EPUB and PDF reader with book-grade typesetting, line-anchored marginalia, and an in-process `@alan` reading companion.
+You can trace a claim to its source. Domain code checks the numbers and geometry. Agents can challenge an assumption or propose a tool. The final judgment stays yours.
 
----
-
-### Design Principles
-
-1. **Primary Sources & Exact Arithmetic** — Never let a language model guess a verifiable fact or round an accounting figure.
-2. **Local-First Ownership** — Your research, notes, and working state live as plain, inspectable files on your machine.
-3. **Human Sovereignty** — AI challenges assumptions and surfaces counter-evidence; decisions belong to you.
+[中文总纲](https://github.com/thinksmart-systems/.github/blob/main/docs/thinksmart.zh-CN.md) · [Manifesto](https://github.com/thinksmart-systems/.github/blob/main/docs/manifesto.md) · [Product principles](https://github.com/thinksmart-systems/.github/blob/main/docs/product-principles.md) · [Architecture](https://github.com/thinksmart-systems/.github/blob/main/docs/ecosystem-architecture.md) · [Progress](https://github.com/thinksmart-systems/.github/tree/main/docs/progress)
