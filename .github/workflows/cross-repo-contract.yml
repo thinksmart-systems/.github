@@ -1,0 +1,139 @@
+name: Cross-Repo Contract CI
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/cross-repo-contract.yml"
+      - "scripts/verify-cross-repo-contract.py"
+      - "docs/ecosystem-architecture.md"
+  schedule:
+    # Nightly at 22:00 UTC (06:00 UTC+8)
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+    inputs:
+      alan_ref:
+        description: "Branch/tag/SHA for thinksmart-systems/alan"
+        required: false
+        default: "main"
+      slowpage_ref:
+        description: "Branch/tag/SHA for thinksmart-systems/slowpage"
+        required: false
+        default: "main"
+      m3_ref:
+        description: "Branch/tag/SHA for thinksmart-systems/m3"
+        required: false
+        default: "main"
+      cadio_ref:
+        description: "Branch/tag/SHA for thinksmart-systems/cadio"
+        required: false
+        default: "main"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cross-repo-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Syntax check & contract self-test
+        run: |
+          python3 -m py_compile scripts/verify-cross-repo-contract.py
+          python3 scripts/verify-cross-repo-contract.py --self-test
+
+  cross-repo-macos-seatbelt:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: validate-harness
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Checkout harness repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: harness
+
+      - name: Checkout alan
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: thinksmart-systems/alan
+          ref: ${{ inputs.alan_ref || 'main' }}
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+          path: repos/alan
+
+      - name: Checkout slowpage
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: thinksmart-systems/slowpage
+          ref: ${{ inputs.slowpage_ref || 'main' }}
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+          path: repos/slowpage
+
+      - name: Checkout m3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: thinksmart-systems/m3
+          ref: ${{ inputs.m3_ref || 'main' }}
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+          path: repos/m3
+
+      - name: Checkout cadio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: thinksmart-systems/cadio
+          ref: ${{ inputs.cadio_ref || 'main' }}
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+          path: repos/cadio
+
+      - name: Setup Rust toolchain (1.99.1)
+        uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
+
+      - name: Cache alan Cargo target
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: repos/alan
+          key: contract-alan
+
+      - name: Cache slowpage Cargo target
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: repos/slowpage
+          key: contract-slowpage
+
+      - name: Cache m3 Cargo target
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: repos/m3
+          key: contract-m3
+
+      - name: Cache cadio Cargo target
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: repos/cadio
+          key: contract-cadio
+
+      - name: Build alan, slowpage, m3, and cadio binaries
+        run: |
+          set -euo pipefail
+          (cd repos/alan && cargo build --locked -p alan --bin alan)
+          (cd repos/slowpage && cargo build --locked -p spike-library --bin slowpage)
+          (cd repos/m3 && cargo build --locked -p m3-cli --bin m3)
+          (cd repos/cadio && cargo build --locked -p cadio-app --bin cadio)
+
+      - name: Run live cross-repo Seatbelt & aP FileServer contract journeys
+        run: |
+          python3 harness/scripts/verify-cross-repo-contract.py \
+            --alan-bin "$PWD/repos/alan/target/debug/alan" \
+            --slowpage-bin "$PWD/repos/slowpage/target/debug/slowpage" \
+            --m3-bin "$PWD/repos/m3/target/debug/m3" \
+            --cadio-bin "$PWD/repos/cadio/target/debug/cadio" \
+            --alan-repo "$PWD/repos/alan" \
+            --slowpage-repo "$PWD/repos/slowpage" \
+            --m3-repo "$PWD/repos/m3" \
+            --cadio-repo "$PWD/repos/cadio"
