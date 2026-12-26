@@ -26,4 +26,6 @@ The originating product demonstrates the task. The receiving product verifies th
 
 Review one real task together every two weeks when there is shared work. Compare manual steps, misses, interruptions, reproducibility and model cost against the same task done by hand. Include a failure case. Stop expanding a workflow that brings no improvement.
 
+Cross-repository FileServer mounts (`/mnt/slowpage`, `/mnt/m3`, `/mnt/cadio`), canonical/embedded Host coexistence, and `desktopfs` (`nsh-agent/0.3` `app.json`) discovery are mechanically checked by [`.github/workflows/cross-repo-contract.yml`](../.github/workflows/cross-repo-contract.yml) (`scripts/verify-cross-repo-contract.py`) on macOS under live Seatbelt confinement.
+
 This repository owns direction and dated evidence summaries. Product repositories own specifications, implementation, acceptance and releases. They can ship independently.
