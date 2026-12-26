@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import select
 import shutil
 import socket
 import sqlite3
@@ -114,6 +115,8 @@ def spawn_host_serve(
     alan_bin: Path,
     args: list[str],
     env: dict[str, str],
+    *,
+    timeout: float = 25.0,
 ) -> tuple[subprocess.Popen[bytes], dict[str, Any]]:
     proc = subprocess.Popen(
         [str(alan_bin), "host", "serve", *args],
@@ -123,18 +126,34 @@ def spawn_host_serve(
         stderr=subprocess.PIPE,
     )
     assert proc.stdout is not None
-    deadline = time.monotonic() + 25.0
-    while time.monotonic() < deadline:
-        line = proc.stdout.readline()
-        if not line:
+    fd = proc.stdout.fileno()
+    deadline = time.monotonic() + timeout
+    buf = b""
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        ready, _, _ = select.select([fd], [], [], remaining)
+        if not ready:
+            break
+        chunk = os.read(fd, 4096)
+        if not chunk:
             err = proc.stderr.read().decode(errors="replace") if proc.stderr else ""
+            proc.wait(timeout=5)
             raise AssertionError(f"alan host serve exited early (rc={proc.poll()}): {err}")
-        decoded = line.decode(errors="replace").strip()
-        if decoded.startswith("{"):
-            payload = json.loads(decoded)
-            if payload.get("event") == "instance_ready":
-                return proc, payload
+        buf += chunk
+        while b"\n" in buf:
+            raw_line, buf = buf.split(b"\n", 1)
+            decoded = raw_line.decode(errors="replace").strip()
+            if decoded.startswith("{"):
+                payload = json.loads(decoded)
+                if payload.get("event") == "instance_ready":
+                    return proc, payload
     proc.kill()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
     raise AssertionError("timed out waiting for instance_ready")
 
 
@@ -213,7 +232,7 @@ def ap_rpc(proc: subprocess.Popen[bytes], tag: int, req: dict[str, Any]) -> dict
 
 
 def journey_1_slowpage(alan_bin: Path, slowpage_bin: Path, slowpage_repo: Path) -> None:
-    tmp = Path(tempfile.mkdtemp(prefix="ts_contract_j1_"))
+    tmp = Path(tempfile.mkdtemp(prefix="tsc_j1_", dir="/tmp"))
     try:
         home = tmp / "home"
         sp_dir = home / "Library" / "Application Support" / "app.slowpage.reader"
@@ -317,7 +336,7 @@ def journey_1_slowpage(alan_bin: Path, slowpage_bin: Path, slowpage_repo: Path) 
 
 
 def journey_2_m3(alan_bin: Path, m3_bin: Path, m3_repo: Path) -> None:
-    tmp = Path(tempfile.mkdtemp(prefix="ts_contract_j2_"))
+    tmp = Path(tempfile.mkdtemp(prefix="tsc_j2_", dir="/tmp"))
     try:
         home = tmp / "home"
         m3_dir = home / "Library" / "Application Support" / "M3"
@@ -384,7 +403,7 @@ def journey_2_m3(alan_bin: Path, m3_bin: Path, m3_repo: Path) -> None:
 
 
 def journey_3_coexistence(alan_bin: Path) -> None:
-    tmp = Path(tempfile.mkdtemp(prefix="ts_contract_j3_"))
+    tmp = Path(tempfile.mkdtemp(prefix="tsc_j3_", dir="/tmp"))
     try:
         home = tmp / "home"
         home.mkdir(parents=True)
@@ -410,14 +429,16 @@ def journey_3_coexistence(alan_bin: Path) -> None:
 
 
 def journey_4_desktopfs(alan_bin: Path) -> None:
-    tmp = Path(tempfile.mkdtemp(prefix="ts_contract_j4_"))
+    tmp = Path(tempfile.mkdtemp(prefix="tsc_j4_", dir="/tmp"))
+    sock_dir = Path(tempfile.mkdtemp(prefix="tsc_s_", dir="/tmp"))
+    os.chmod(sock_dir, 0o700)
     servers: list[tuple[socket.socket, threading.Event]] = []
     try:
         home = tmp / "home"
         for app, app_id, rel_dir in THINKSMART_APPS:
             d = home / rel_dir
             d.mkdir(parents=True, exist_ok=True)
-            sock = d / f"{app}.sock"
+            sock = sock_dir / f"{app}.sock"
             servers.append(start_mock_nsh_agent(sock, app_id, f"ref-{app}"))
             manifest = make_app_manifest(app, app_id, sock)
             validate_app_manifest_schema(manifest)
@@ -465,11 +486,12 @@ def journey_4_desktopfs(alan_bin: Path) -> None:
         for srv, stop in servers:
             stop.set()
             srv.close()
+        shutil.rmtree(sock_dir, ignore_errors=True)
         shutil.rmtree(tmp, ignore_errors=True)
 
 
 def journey_5_cadio(alan_bin: Path, cadio_bin: Path, cadio_repo: Path) -> None:
-    tmp = Path(tempfile.mkdtemp(prefix="ts_contract_j5_"))
+    tmp = Path(tempfile.mkdtemp(prefix="tsc_j5_", dir="/tmp"))
     try:
         home = tmp / "home"
         proj = home / "Documents" / "cadio-contract"
@@ -506,9 +528,40 @@ def journey_5_cadio(alan_bin: Path, cadio_bin: Path, cadio_repo: Path) -> None:
 
 
 def self_test(repos: dict[str, Path | None]) -> None:
-    for app, app_id, _ in THINKSMART_APPS:
-        m = make_app_manifest(app, app_id, Path(f"/tmp/{app}.sock"))
-        validate_app_manifest_schema(m)
+    sock_dir = Path(tempfile.mkdtemp(prefix="tsc_st_", dir="/tmp"))
+    os.chmod(sock_dir, 0o700)
+    servers: list[tuple[socket.socket, threading.Event]] = []
+    try:
+        for app, app_id, _ in THINKSMART_APPS:
+            sock = sock_dir / f"{app}.sock"
+            assert len(str(sock).encode("utf-8")) < 96, f"socket path too long: {sock}"
+            servers.append(start_mock_nsh_agent(sock, app_id, f"ref-{app}"))
+            m = make_app_manifest(app, app_id, sock)
+            validate_app_manifest_schema(m)
+    finally:
+        for srv, stop in servers:
+            stop.set()
+            srv.close()
+        shutil.rmtree(sock_dir, ignore_errors=True)
+
+    # Verify spawn_host_serve enforces its readiness timeout even when stdout blocks silently.
+    stub_dir = Path(tempfile.mkdtemp(prefix="tsc_to_", dir="/tmp"))
+    try:
+        stub = stub_dir / "silent-alan"
+        stub.write_text("#!/bin/sh\nsleep 30\n", encoding="utf-8")
+        os.chmod(stub, 0o755)
+        t0 = time.monotonic()
+        try:
+            spawn_host_serve(stub, [], os.environ.copy(), timeout=0.3)
+        except AssertionError as exc:
+            assert "timed out" in str(exc), f"unexpected error: {exc}"
+            elapsed = time.monotonic() - t0
+            assert elapsed < 3.0, f"timeout took too long: {elapsed:.2f}s"
+        else:
+            raise AssertionError("silent stub unexpectedly succeeded")
+    finally:
+        shutil.rmtree(stub_dir, ignore_errors=True)
+
     validate_package_manifests(repos)
     print("verify-cross-repo-contract: self-test PASS")
 
