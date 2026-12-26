@@ -111,6 +111,47 @@ def run_alan(
     return res
 
 
+def _terminate_proc(proc: subprocess.Popen[bytes]) -> None:
+    if proc.poll() is None:
+        proc.kill()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def read_line_with_timeout(
+    proc: subprocess.Popen[bytes],
+    buf: bytearray,
+    deadline: float,
+    label: str,
+) -> bytes | None:
+    assert proc.stdout is not None
+    fd = proc.stdout.fileno()
+    while True:
+        nl = buf.find(b"\n")
+        if nl != -1:
+            line = bytes(buf[: nl + 1])
+            del buf[: nl + 1]
+            return line
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            _terminate_proc(proc)
+            raise AssertionError(f"timed out waiting for {label}")
+        ready, _, _ = select.select([fd], [], [], remaining)
+        if not ready:
+            _terminate_proc(proc)
+            raise AssertionError(f"timed out waiting for {label}")
+        chunk = os.read(fd, 4096)
+        if not chunk:
+            if buf:
+                line = bytes(buf)
+                buf.clear()
+                return line
+            return None
+        buf.extend(chunk)
+
+
 def spawn_host_serve(
     alan_bin: Path,
     args: list[str],
@@ -125,36 +166,19 @@ def spawn_host_serve(
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
-    assert proc.stdout is not None
-    fd = proc.stdout.fileno()
     deadline = time.monotonic() + timeout
-    buf = b""
+    buf = bytearray()
     while True:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            break
-        ready, _, _ = select.select([fd], [], [], remaining)
-        if not ready:
-            break
-        chunk = os.read(fd, 4096)
-        if not chunk:
+        raw_line = read_line_with_timeout(proc, buf, deadline, "instance_ready")
+        if raw_line is None:
             err = proc.stderr.read().decode(errors="replace") if proc.stderr else ""
-            proc.wait(timeout=5)
+            _terminate_proc(proc)
             raise AssertionError(f"alan host serve exited early (rc={proc.poll()}): {err}")
-        buf += chunk
-        while b"\n" in buf:
-            raw_line, buf = buf.split(b"\n", 1)
-            decoded = raw_line.decode(errors="replace").strip()
-            if decoded.startswith("{"):
-                payload = json.loads(decoded)
-                if payload.get("event") == "instance_ready":
-                    return proc, payload
-    proc.kill()
-    try:
-        proc.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        pass
-    raise AssertionError("timed out waiting for instance_ready")
+        decoded = raw_line.decode(errors="replace").strip()
+        if decoded.startswith("{"):
+            payload = json.loads(decoded)
+            if payload.get("event") == "instance_ready":
+                return proc, payload
 
 
 def stop_host_serve(proc: subprocess.Popen[bytes]) -> None:
@@ -222,12 +246,25 @@ def start_mock_nsh_agent(sock_path: Path, app_id: str, ref_id: str) -> tuple[soc
     return srv, stop
 
 
-def ap_rpc(proc: subprocess.Popen[bytes], tag: int, req: dict[str, Any]) -> dict[str, Any]:
+def ap_rpc(
+    proc: subprocess.Popen[bytes],
+    tag: int,
+    req: dict[str, Any],
+    *,
+    buf: bytearray | None = None,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
     assert proc.stdin is not None and proc.stdout is not None
     proc.stdin.write((json.dumps({"tag": tag, "request": req}) + "\n").encode())
     proc.stdin.flush()
-    line = proc.stdout.readline()
-    assert line, "EOF reading aP response"
+    op = req.get("op", "unknown")
+    line = read_line_with_timeout(
+        proc,
+        buf if buf is not None else bytearray(),
+        time.monotonic() + timeout,
+        f"desktopfs aP response (tag={tag}, op={op})",
+    )
+    assert line, f"EOF reading aP response (tag={tag}, op={op})"
     return json.loads(line.decode())
 
 
@@ -466,21 +503,32 @@ def journey_4_desktopfs(alan_bin: Path) -> None:
         )
         try:
             tag = 1
+            rpc_buf = bytearray()
             for _, app_id, _ in THINKSMART_APPS:
-                r1 = ap_rpc(proc, tag, {"op": "walk", "fid": 0, "newfid": tag, "names": ["apps", app_id, "snapshot"]})
+                r1 = ap_rpc(
+                    proc,
+                    tag,
+                    {"op": "walk", "fid": 0, "newfid": tag, "names": ["apps", app_id, "snapshot"]},
+                    buf=rpc_buf,
+                )
                 assert r1.get("status") == "ok", f"walk failed for {app_id}: {r1}"
-                r2 = ap_rpc(proc, tag + 1, {"op": "open", "fid": tag, "mode": "read"})
+                r2 = ap_rpc(proc, tag + 1, {"op": "open", "fid": tag, "mode": "read"}, buf=rpc_buf)
                 assert r2.get("status") == "ok", f"open failed for {app_id}: {r2}"
-                r3 = ap_rpc(proc, tag + 2, {"op": "read", "fid": tag, "offset": 0, "count": 65536})
+                r3 = ap_rpc(
+                    proc, tag + 2, {"op": "read", "fid": tag, "offset": 0, "count": 65536}, buf=rpc_buf
+                )
                 assert r3.get("status") == "ok", f"read failed for {app_id}: {r3}"
                 body = bytes(r3["response"]["data"]).decode()
                 assert app_id in body, f"snapshot missing {app_id}: {body}"
-                ap_rpc(proc, tag + 3, {"op": "clunk", "fid": tag})
+                ap_rpc(proc, tag + 3, {"op": "clunk", "fid": tag}, buf=rpc_buf)
                 tag += 4
         finally:
             if proc.stdin and not proc.stdin.closed:
                 proc.stdin.close()
-            proc.wait(timeout=10)
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                _terminate_proc(proc)
         print("PASS Journey 4: desktopfs auto-discovers slowpage, m3, and cadio app.json")
     finally:
         for srv, stop in servers:
@@ -559,6 +607,24 @@ def self_test(repos: dict[str, Path | None]) -> None:
             assert elapsed < 3.0, f"timeout took too long: {elapsed:.2f}s"
         else:
             raise AssertionError("silent stub unexpectedly succeeded")
+
+        # Verify ap_rpc enforces its response timeout and terminates a silent subprocess.
+        silent_rpc = subprocess.Popen(
+            [str(stub)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        t1 = time.monotonic()
+        try:
+            ap_rpc(silent_rpc, 1, {"op": "stat", "fid": 0}, timeout=0.3)
+        except AssertionError as exc:
+            assert "timed out" in str(exc), f"unexpected ap_rpc error: {exc}"
+            assert silent_rpc.poll() is not None, "timed-out subprocess was not reaped"
+            assert time.monotonic() - t1 < 3.0
+        else:
+            _terminate_proc(silent_rpc)
+            raise AssertionError("silent ap_rpc unexpectedly succeeded")
     finally:
         shutil.rmtree(stub_dir, ignore_errors=True)
 
